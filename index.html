@@ -313,7 +313,6 @@
 const ZONES = [
   { label: "UTC", tz: "UTC", abbr: "UTC" },
   { label: "Bangkok", tz: "Asia/Bangkok", abbr: "ICT" },
-  { label: "Chiang Mai", tz: "Asia/Bangkok", abbr: "ICT" },
   { label: "Singapore", tz: "Asia/Singapore", abbr: "SGT" },
   { label: "Tokyo", tz: "Asia/Tokyo", abbr: "JST" },
   { label: "Shanghai / Beijing", tz: "Asia/Shanghai", abbr: "CST" },
@@ -514,7 +513,7 @@ function addZone() {
 const systemTz = detectSystemTz();
 const saved = loadSaved();
 
-let srcTz = saved?.srcTz || systemTz || 'UTC';
+let srcTz = saved?.srcTz || 'Asia/Bangkok';
 let activeZones = saved?.activeZones || ['Asia/Bangkok', 'UTC', 'Europe/London', 'America/New_York'];
 
 const srcSel = document.getElementById('src-tz');
