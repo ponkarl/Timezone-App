@@ -1,0 +1,186 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #app { padding: 1rem 0; }
+  .header { margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .header p { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+  .converter-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; margin-bottom: 1rem; }
+  .field-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field-value { font-size: 28px; font-weight: 500; color: var(--color-text-primary); padding: 8px 0 4px; border-bottom: 1.5px solid var(--color-border-secondary); }
+  .field-value input { font-size: 28px; font-weight: 500; color: var(--color-text-primary); background: transparent; border: none; outline: none; width: 100%; font-family: var(--font-sans); }
+  .field-currency { font-size: 13px; color: var(--color-text-secondary); margin-top: 6px; }
+  select { font-size: 15px; font-weight: 500; color: var(--color-text-primary); background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 6px 8px; outline: none; font-family: var(--font-sans); cursor: pointer; }
+  .swap-btn { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: 50%; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); font-size: 16px; transition: background 0.15s; flex-shrink: 0; margin-bottom: 4px; }
+  .swap-btn:hover { background: var(--color-background-tertiary); }
+  .rate-badge { font-size: 13px; color: var(--color-text-secondary); padding: 6px 10px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); display: inline-block; margin-bottom: 1rem; }
+  .rate-badge span { color: var(--color-text-info); font-weight: 500; }
+  .divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1rem 0; }
+  .rates-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .rates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .rate-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; cursor: pointer; transition: border-color 0.15s; border: 0.5px solid transparent; }
+  .rate-card:hover { border-color: var(--color-border-secondary); }
+  .rate-card.active { border-color: var(--color-border-info); background: var(--color-background-info); }
+  .rate-card .rc-code { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .rate-card.active .rc-code { color: var(--color-text-info); }
+  .rate-card .rc-name { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1px; }
+  .rate-card .rc-val { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-top: 4px; }
+  .rate-card.active .rc-val { color: var(--color-text-info); }
+  .rate-card .rc-sub { font-size: 11px; color: var(--color-text-tertiary); }
+  .status { font-size: 12px; color: var(--color-text-tertiary); margin-top: 1rem; }
+  .error { color: var(--color-text-danger); font-size: 13px; }
+  #thb-result { transition: opacity 0.2s; }
+  @media (max-width: 480px) { .converter-grid { grid-template-columns: 1fr auto 1fr; gap: 8px; } .field-value input { font-size: 22px; } }
+</style>
+
+<div id="app">
+  <div class="header">
+    <h1>🇹🇭 Thai Baht converter</h1>
+    <p>Live exchange rates · tap any currency to select</p>
+  </div>
+  <div class="card">
+    <div class="converter-grid">
+      <div>
+        <div class="field-label">Amount</div>
+        <div class="field-value"><input type="number" id="amount-input" value="100" min="0" inputmode="decimal" /></div>
+        <div class="field-currency"><select id="from-currency"></select></div>
+      </div>
+      <button class="swap-btn" id="swap-btn" title="Swap currencies">⇄</button>
+      <div>
+        <div class="field-label">Converts to</div>
+        <div class="field-value" id="thb-result">—</div>
+        <div class="field-currency" id="to-label" style="font-size:13px;color:var(--color-text-secondary);margin-top:6px;">Thai Baht</div>
+      </div>
+    </div>
+    <div id="rate-info" class="rate-badge" style="display:none">1 <span id="r-from"></span> = <span id="r-val"></span> <span id="r-to"></span></div>
+    <hr class="divider">
+    <div class="rates-title">Quick convert · <span id="base-label">1 USD</span> in other currencies</div>
+    <div class="rates-grid" id="rates-grid"></div>
+    <div class="status" id="status">Loading rates...</div>
+  </div>
+</div>
+
+<script>
+const CURRENCIES = [
+  {code:'USD',name:'US Dollar'},
+  {code:'EUR',name:'Euro'},
+  {code:'GBP',name:'British Pound'},
+  {code:'JPY',name:'Japanese Yen'},
+  {code:'CNY',name:'Chinese Yuan'},
+  {code:'SGD',name:'Singapore Dollar'},
+  {code:'AUD',name:'Australian Dollar'},
+  {code:'HKD',name:'Hong Kong Dollar'},
+  {code:'KRW',name:'Korean Won'},
+  {code:'INR',name:'Indian Rupee'},
+  {code:'MYR',name:'Malaysian Ringgit'},
+  {code:'TWD',name:'Taiwan Dollar'},
+  {code:'CAD',name:'Canadian Dollar'},
+  {code:'CHF',name:'Swiss Franc'},
+  {code:'THB',name:'Thai Baht'},
+];
+
+const QUICK_CURRENCIES = ['USD','EUR','GBP','JPY','CNY','SGD','AUD','HKD','KRW','INR','MYR','CAD'];
+
+let rates = {};
+let fromCur = 'USD';
+let toCur = 'THB';
+let lastUpdated = '';
+
+const amountInput = document.getElementById('amount-input');
+const fromSelect = document.getElementById('from-currency');
+const thbResult = document.getElementById('thb-result');
+const toLabelEl = document.getElementById('to-label');
+const rateInfo = document.getElementById('rate-info');
+const rFromEl = document.getElementById('r-from');
+const rValEl = document.getElementById('r-val');
+const rToEl = document.getElementById('r-to');
+const ratesGrid = document.getElementById('rates-grid');
+const statusEl = document.getElementById('status');
+const baseLabel = document.getElementById('base-label');
+const swapBtn = document.getElementById('swap-btn');
+
+CURRENCIES.forEach(c => {
+  const o = document.createElement('option');
+  o.value = c.code;
+  o.textContent = `${c.code} — ${c.name}`;
+  fromSelect.appendChild(o);
+});
+fromSelect.value = 'USD';
+
+async function fetchRates() {
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    const data = await res.json();
+    if (data.result === 'success') {
+      rates = data.rates;
+      lastUpdated = new Date(data.time_last_update_utc).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+      statusEl.textContent = `Rates updated ${lastUpdated}`;
+      update();
+      renderGrid();
+    } else { statusEl.innerHTML = '<span class="error">Could not load rates.</span>'; }
+  } catch(e) {
+    statusEl.innerHTML = '<span class="error">Network error loading rates.</span>';
+  }
+}
+
+function convert(amount, from, to) {
+  if (!rates[from] || !rates[to]) return null;
+  const inUSD = amount / rates[from];
+  return inUSD * rates[to];
+}
+
+function fmt(val, code) {
+  if (val === null) return '—';
+  const decimals = ['JPY','KRW','TWD'].includes(code) ? 0 : 2;
+  return val.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+}
+
+function update() {
+  const amount = parseFloat(amountInput.value) || 0;
+  const result = convert(amount, fromCur, toCur);
+  thbResult.textContent = result !== null ? fmt(result, toCur) : '—';
+  const rate1 = convert(1, fromCur, toCur);
+  if (rate1 !== null) {
+    rFromEl.textContent = fromCur;
+    rValEl.textContent = fmt(rate1, toCur);
+    rToEl.textContent = toCur;
+    rateInfo.style.display = 'inline-block';
+  }
+  toLabelEl.textContent = CURRENCIES.find(c=>c.code===toCur)?.name || toCur;
+  baseLabel.textContent = `1 ${fromCur}`;
+}
+
+function renderGrid() {
+  ratesGrid.innerHTML = '';
+  const amount = parseFloat(amountInput.value) || 1;
+  QUICK_CURRENCIES.forEach(code => {
+    const val = convert(amount, fromCur, code);
+    const val1 = convert(1, fromCur, code);
+    const card = document.createElement('div');
+    card.className = 'rate-card' + (code === toCur ? ' active' : '');
+    card.innerHTML = `<div class="rc-code">${code}</div><div class="rc-name">${CURRENCIES.find(c=>c.code===code)?.name||''}</div><div class="rc-val">${val !== null ? fmt(val, code) : '—'}</div><div class="rc-sub">1 ${fromCur} = ${val1!==null?fmt(val1,code):'—'}</div>`;
+    card.addEventListener('click', () => {
+      toCur = code;
+      document.querySelectorAll('.rate-card').forEach(c=>c.classList.remove('active'));
+      card.classList.add('active');
+      update();
+    });
+    ratesGrid.appendChild(card);
+  });
+}
+
+amountInput.addEventListener('input', () => { update(); renderGrid(); });
+fromSelect.addEventListener('change', () => { fromCur = fromSelect.value; update(); renderGrid(); });
+swapBtn.addEventListener('click', () => {
+  const tmp = fromCur;
+  fromCur = toCur;
+  toCur = tmp;
+  fromSelect.value = fromCur;
+  update();
+  renderGrid();
+});
+
+fetchRates();
+</script>
